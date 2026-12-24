@@ -138,6 +138,7 @@ h1,h2,h3{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05}
       <div id="toast"><small>NEW SHELTER FEATURE FOUND!</small><span></span></div>
       <div id="card"><div class="num"></div><div><h3></h3><p class="why"></p><p class="bk"></p><div class="foot"><span class="pill"></span><small></small></div></div><button id="cardX" aria-label="Close information">×</button></div>
       <button id="infoBtn"></button>
+      <button id="btlBtn">Open the bottle</button>
       <div id="joy"><div class="knob"></div></div>
       <button id="warp">Hold to fast-forward time</button>
       <div id="hint">W/S walk · A/D turn · Q/E sidestep · Shift run · hold T for night · find the glowing gold dots</div>
@@ -268,6 +269,7 @@ h1,h2,h3{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05}
       <dt>Mouse</dt><dd>Drag on the island to look around.</dd>
       <dt>The shelter</dt><dd>Walk up the bamboo ramp at the front to go inside.</dd>
       <dt>Features</dt><dd>Walk up to a glowing gold dot to learn why that feature is needed. Found dots turn green.</dd>
+      <dt>Bottle</dt><dd>Look for the blue light on the beach. Walk up to it to open Michael's message in a bottle and hear him read it.</dd>
       <dt>Read</dt><dd>Open your own PDF of the book. It stays on your device and remembers your page.</dd>
       <dt>Book Test</dt><dd>12 questions on <i>Kensuke's Kingdom</i>. Score 8+ for Bronze, 10+ for Silver and 12 for Gold.</dd>
     </dl>
@@ -275,6 +277,22 @@ h1,h2,h3{font-family:"Playfair Display",Georgia,serif;margin:0;line-height:1.05}
     <button class="big" id="helpClose" style="display:block;margin:auto">Got it</button>
   </div>
 </div>
+<style>
+#btlBtn{position:absolute;left:50%;bottom:58px;transform:translateX(-50%);min-height:50px;padding:0 24px;border-radius:25px;background:var(--gold);color:#13251b;border:2px solid #fff3cf;font-weight:700;font-size:16px;display:none;white-space:nowrap;box-shadow:0 6px 18px #0008}
+#btlBtn.show{display:block}.touch #btlBtn{bottom:226px}
+#letter{padding:14px}
+#letter .paper{position:relative;width:min(600px,100%);max-height:92vh;overflow:auto;padding:26px 34px 20px;border-radius:5px;color:#3d2a14;background:radial-gradient(ellipse at 20% 15%,#fff6da,transparent 60%),radial-gradient(ellipse at 90% 95%,#b98d4b88,transparent 45%),radial-gradient(ellipse at 5% 100%,#a97c3d77,transparent 40%),#ecd9a8;box-shadow:0 18px 50px #000b,inset 0 0 46px #8a5f2a66;user-select:text;-webkit-user-select:text}
+#letter h2{font-size:26px;margin:0 44px 10px 0;color:#5b3512}
+#letter p{margin:0 0 7px;font:italic 600 18px/1.42 "Playfair Display",Georgia,serif;padding:1px 8px;margin-inline:-8px;border-radius:6px;transition:background .3s}
+#letter p.now{background:#d99b2c66}
+#letX{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:#5b3512;color:#fff3cf;font-size:24px;line-height:1}
+.lplay{position:sticky;bottom:-20px;display:flex;gap:14px;align-items:center;margin:10px -34px -20px;padding:12px 34px 18px;background:linear-gradient(transparent,#e0c78e 25%)}
+.lplay button{min-height:48px;min-width:112px;border-radius:24px;background:#5b3512;color:#fff3cf;font-weight:700;font-size:16px}
+.lplay input{flex:1;accent-color:#8a4a14;height:44px}.lplay span{font-size:14px;font-variant-numeric:tabular-nums}
+@media (max-width:600px){#letter .paper{padding:20px 20px 16px}#letter p{font-size:16px}.lplay{margin:8px -20px -16px;padding:10px 20px 14px}}
+</style>
+<div id="letter" class="overlay modal" role="dialog" aria-modal="true" aria-labelledby="letT"><div class="paper"><h2 id="letT">Michael's message in a bottle</h2><button id="letX" aria-label="Close the letter">×</button><div id="letP"></div>
+<div class="lplay"><button id="letPlay">Listen</button><input type="range" id="letS" min="0" max="75" step="0.1" value="0" aria-label="Position in the recording"><span id="letN">0:00</span></div></div></div>
 <div id="champ" class="overlay"><div class="mbox"><h2>ISLAND SURVIVOR</h2><p style="font:italic 20px 'Playfair Display',serif;color:var(--cream)">You found every feature of the shelter. Kensuke would be impressed!</p></div></div>
 
 <script src="three.min.js"></script>
@@ -424,7 +442,7 @@ const Music=(()=>{let on=true,live=null,mg=null,raw=null,buf=null,started=false;
   ocean();if(on)mg.gain.setTargetAtTime(1,live.currentTime,0.4);
   fetchP.then(a=>a&&decode(a)).then(b=>{if(b){buf=b;play()}}).catch(()=>{})}
  function setLabel(){const b=document.getElementById('musicBtn');if(b)b.textContent='Music: '+(on?'on':'off')}
- return {start(){if(!live)init();else if(live.state==='suspended')live.resume()},
+ return {duck(d){if(live&&on){mg.gain.cancelScheduledValues(live.currentTime);mg.gain.setTargetAtTime(d?0.22:1,live.currentTime,0.4)}},start(){if(!live)init();else if(live.state==='suspended')live.resume()},
   toggle(){on=!on;setLabel();if(!live){if(on)init();return}if(live.state==='suspended')live.resume();mg.gain.cancelScheduledValues(live.currentTime);mg.gain.setTargetAtTime(on?1:0,live.currentTime,0.5)}}})();
 $('start').addEventListener('click',()=>{try{Music.start()}catch(e){}});
 $('musicBtn').onclick=()=>{try{Music.toggle()}catch(e){}};
@@ -1208,6 +1226,15 @@ const markers=F.map((f,i)=>{const halo=new T.Sprite(new T.SpriteMaterial({map:GL
   // solid: a chain of small circles from trunk to trunk
   const n=Math.ceil(L/.3);for(let i=1;i<n;i++){const t=i/n;COL.push([A.x+(B.x-A.x)*t,A.z+(B.z-A.z)*t,.12+wid(Math.min(1,Math.max(0,(t-.2)/.6)))*(t>.15&&t<.85?.85:0)])}}
 }
+// the bottle itself: green glass, cork and a rolled letter, half sunk in the sand
+{const g=new T.Group(),Lt=p=>new T.LatheGeometry(p.map(q=>new T.Vector2(...q)),28);
+ const glass=new T.Mesh(Lt([[0,-.2],[.075,-.2],[.09,-.185],[.092,.06],[.082,.11],[.045,.16],[.034,.19],[.034,.265],[.043,.27],[.043,.29],[.032,.295]]),new T.MeshStandardMaterial({color:0x7fc9a0,transparent:true,opacity:.34,roughness:.08,metalness:.1,side:T.DoubleSide,depthWrite:false}));glass.castShadow=true;g.add(glass);
+ const cork=new T.Mesh(new T.CylinderGeometry(.036,.03,.075,14),mat(0xb58a58));cork.position.y=.31;cork.castShadow=true;g.add(cork);
+ const pc=document.createElement('canvas');pc.width=pc.height=128;{const c=pc.getContext('2d');c.fillStyle='#ecd9a8';c.fillRect(0,0,128,128);c.strokeStyle='#5b3a1a';c.lineWidth=1.6;for(let y=14;y<120;y+=9){c.beginPath();for(let x=8;x<118;x+=4)c.lineTo(x,y+Math.sin(x*.9+y)*2);c.stroke()}}
+ const roll=new T.Mesh(new T.CylinderGeometry(.058,.058,.26,20,1),new T.MeshStandardMaterial({map:new T.CanvasTexture(pc),roughness:1}));roll.position.y=-.05;roll.rotation.z=.08;g.add(roll);
+ const band=new T.Mesh(new T.TorusGeometry(.06,.008,6,18),mat(0xa8322a));band.rotation.x=Math.PI/2;band.position.y=-.04;g.add(band);
+ g.scale.setScalar(1.4);g.position.set(-1.5,H(-1.5,27.1)+.075,27.1);g.rotation.set(1.3,1.95,.4,'YXZ');world.add(g);
+ const h=new T.Sprite(new T.SpriteMaterial({map:GLOW,color:0x7fe6ff,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));h.position.set(-1.5,H(-1.5,27.1)+.75,27.1);h.scale.setScalar(.6);h.onBeforeRender=()=>{h.position.y=H(-1.5,27.1)+.75+Math.sin(windU.value*2)*.08};world.add(h)}
 {const seen=new Set();scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(m=>{if(seen.has(m)||m.isShaderMaterial||(m.userData&&m.userData.keep))return;seen.add(m);
   if(m.color)LIN(m.color);if(m.emissive)LIN(m.emissive);if(m.map){m.map.encoding=T.sRGBEncoding;m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())}m.needsUpdate=true})})}
 LIN(MINT);sunSpr.material.toneMapped=false;sunSpr.material.needsUpdate=true;LIN(fireLight.color);LIN(lanternLight.color);
@@ -1231,6 +1258,19 @@ const keys=new Set();
 addEventListener('keydown',e=>{if($('title').classList.contains('on'))return;const k=e.key.toLowerCase();if(k==='h'){$('help').classList.toggle('on');return}keys.add(k);if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>keys.clear());
+// ---------- Michael's message in a bottle ----------
+const Bottle=(()=>{const L=[[0,"Dear Mum and Dad,"],[2,"It’s me. It’s Michael. I’m alive! I fell off the Peggy Sue in the dark, and I thought I was going to drown."],[11.4,"But I woke up on an island, and Stella’s here too. She’s fine. She still hates getting her paws wet."],[20.6,"I’m not alone. There’s an old man here called Kensuke. He’s from Japan. At first I was scared of him. He put out my fire, and I thought he hated me."],[34.2,"But he left me food and water every day, and when a jellyfish stung me, he saved my life."],[42.4,"He’s teaching me to fish and to paint. He’s my friend."],[47.5,"He doesn’t know I’m writing this. He doesn’t want anyone to find him, and I feel awful for keeping it secret."],[57.3,"But I miss you so much."],[60,"I don’t know where the island is. It’s shaped a bit like a peanut. Please don’t stop looking."],[68.3,"Please come and find me."],[71.3,"Love, Michael."]];
+ const box=$('letter'),X=-1.5,Z=27.1;let a=null,near=false,seen=false;
+ $('letP').innerHTML=L.map(l=>`<p>${l[1]}</p>`).join('');const ps=[...$('letP').children];
+ const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+ const ui=()=>{const t=a?a.currentTime:0,on=a&&!a.paused;$('letPlay').textContent=on?'Pause':t>0.5&&!(a&&a.ended)?'Continue':'Listen';$('letN').textContent=mmss(t);$('letS').value=t;let k=-1;L.forEach((l,i)=>{if(t>=l[0])k=i});ps.forEach((p,i)=>{const w=on&&i===k;if(w&&!p.classList.contains('now'))p.scrollIntoView({block:'nearest'});p.classList.toggle('now',w)})};
+ function get(){if(!a){a=new Audio('bottle.mp3');['timeupdate','play','ended','pause'].forEach(e=>a.addEventListener(e,ui));a.addEventListener('play',()=>Music.duck(true));['pause','ended'].forEach(e=>a.addEventListener(e,()=>Music.duck(false)));a.addEventListener('error',()=>{$('letN').textContent='Sound unavailable'})}return a}
+ const play=()=>{const s=get();if(s.ended)s.currentTime=0;s.play().catch(()=>{})};
+ const close=()=>{if(a)a.pause();box.classList.remove('on')};
+ $('btlBtn').onclick=()=>{keys.clear();box.classList.add('on');$('btlBtn').blur();$('letPlay').focus();if(a)a.currentTime=0;play()};
+ $('letPlay').onclick=()=>{if(a&&!a.paused)a.pause();else play()};$('letS').oninput=e=>{get().currentTime=+e.target.value;ui()};$('letX').onclick=close;box.onclick=e=>{if(e.target===box)close()};
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&box.classList.contains('on'))close();else if(e.key==='Enter'&&near&&!box.classList.contains('on')&&$('explore').classList.contains('on')&&e.target===document.body)$('btlBtn').click()});
+ return {X,Z,get open(){return box.classList.contains('on')},check(x,z){const n=Math.hypot(x-X,z-Z)<2;if(n!==near){near=n;$('btlBtn').classList.toggle('show',n);if(n&&!seen){seen=true;const s=$('toast').querySelector('small'),o=s.textContent;s.textContent='SOMETHING WASHED UP ON THE BEACH!';showToast('A message in a bottle');setTimeout(()=>s.textContent=o,3200)}}}}})();
 let drag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
 renderer.domElement.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;P.yaw-=(e.clientX-drag.x)*0.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(e.clientY-drag.y)*0.004));drag.x=e.clientX;drag.y=e.clientY});
@@ -1280,6 +1320,7 @@ function drawMini(){
   mc.fillStyle='#5f9a35';mc.beginPath();mc.arc(S/2,S/2,11*sc,0,7);mc.fill();
   mc.fillStyle='#b8893f';mc.fillRect(X(-3.3*HS),Z(-2.7*HS),6.6*HS*sc,5.4*HS*sc);
   F.forEach((f,i)=>{mc.fillStyle=found[i]?'#96ecba':'#deba54';mc.beginPath();mc.arc(X(f.m[0]),Z(f.m[2]),6,0,7);mc.fill();mc.strokeStyle='#0b241b';mc.lineWidth=2;mc.stroke()});
+  mc.fillStyle='#7fe6ff';mc.beginPath();mc.arc(X(-1.5),Z(27.1),6,0,7);mc.fill();mc.strokeStyle='#0b241b';mc.lineWidth=2;mc.stroke();
   mc.save();mc.translate(X(P.x),Z(P.z));mc.rotate(-P.yaw);mc.fillStyle='#ff5a36';mc.strokeStyle='#fff';mc.lineWidth=2;
   mc.beginPath();mc.moveTo(0,-13);mc.lineTo(9,9);mc.lineTo(0,4);mc.lineTo(-9,9);mc.closePath();mc.fill();mc.stroke();mc.restore();
 }
@@ -1346,6 +1387,7 @@ function step(dt,t){
   const ins=inner(P.x,P.z);let best=-1,bs=1e9;
   F.forEach((f,i)=>{if(!!f.in!==ins)return;let sc;if(ins){let da=Math.atan2(-(f.m[0]-P.x),-(f.m[2]-P.z))-P.yaw;da=Math.atan2(Math.sin(da),Math.cos(da));sc=Math.abs(da)}else{const d=Math.hypot(P.x-f.t[0],P.z-f.t[1]);if(d>=f.r)return;sc=d/f.r}if(sc<bs){bs=sc;best=i}});
   if(best!==cur){cur=best;closed=-1;showCard(best);if(best>=0)discover(best)}
+  Bottle.check(P.x,P.z);
   const z=ins?'INSIDE THE SHELTER':Math.hypot(P.x,P.z)<18?'THE HILLTOP':'THE BEACH';
   if(z!==zone){zone=z;showBanner(z)}
 }
@@ -1353,7 +1395,7 @@ function loop(){
   const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
   if(keys.has('t'))warp=true;else if(!warpBtn.classList.contains('on'))warp=false;
   day=(day+dt/(warp?48:2880))%1;
-  if(playing&&explore.classList.contains('on'))step(dt,t);
+  if(playing&&explore.classList.contains('on')&&!Bottle.open)step(dt,t);
   else if(!playing){const a=t*0.06;camera.position.set(Math.sin(a)*58,24,Math.cos(a)*58);camera.lookAt(0,6.4,0)}
   sky.position.copy(camera.position);stars.position.copy(camera.position);
   last=applyTime();
